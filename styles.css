@@ -303,26 +303,35 @@ button.line-pedigree-photo:focus-visible{outline:2px solid #a98752;outline-offse
 .dead-text,.dead-record td:not(.state-cell):not(.control-cell),.dead-record td:not(.control-cell) .id-link,.dead-facts .fact strong,.p-cell.dead-record .p-size,.p-cell.dead-record .p-detail{text-decoration:line-through;text-decoration-thickness:1px}
 .dead-record td:not(.state-cell):not(.control-cell),.dead-facts .fact strong{color:#746e63}
 .death-mark{display:inline-block;color:#9a7b4c;font-size:13px;text-decoration:none}
-.bottle-cell{min-width:170px;white-space:normal;line-height:1.8}
-.line-larvae{margin-top:19px;overflow:visible}
-.line-larvae-scrollbar{
- position:sticky;top:var(--line-larvae-sticky-top,0px);z-index:3;
- padding:0 16px;background:#fff;border-top:1px solid var(--line);
+.line-larvae{margin-top:19px;container-type:inline-size}
+.line-larvae .datatable{table-layout:fixed;white-space:normal;overflow-wrap:anywhere}
+.line-larvae .datatable th,.line-larvae .datatable td{
+ padding:7px 6px;font-size:12px;line-height:1.45;
 }
-.line-larvae-scrollbar input{
- display:block;width:100%;height:32px;margin:0;
- accent-color:#826338;cursor:ew-resize;
+.line-larvae .datatable .tag{padding:3px 5px;font-size:11px;max-width:100%}
+.line-larvae .datatable .gender{font-size:13px}
+.line-larvae .id-link{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.line-larvae .control-cell button{padding:0 6px}
+.larva-cell-label{display:none}
+.line-larvae.is-wrapped colgroup{display:none}
+.line-larvae.is-wrapped thead{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
-.line-larvae .datatable-wrap{border-radius:0 0 10px 10px;overscroll-behavior-x:contain}
-.line-larvae .datatable{border-collapse:separate;border-spacing:0}
-.line-larvae .larva-number{
- position:sticky;left:0;z-index:1;
- border-right:1px solid #e9e4dc;
+.line-larvae.is-wrapped .datatable,.line-larvae.is-wrapped tbody{display:block}
+.line-larvae.is-wrapped tbody tr{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:4px 8px;padding:7px 10px;border-top:1px solid var(--line);
 }
-.line-larvae td.larva-number{background:#fff}
-.line-larvae tr:hover td.larva-number{background:#fdfbf7}
-.line-larvae .larva-number .id-link{
- max-width:clamp(3rem,18vw,9rem);white-space:normal;overflow-wrap:anywhere;
+.line-larvae.is-wrapped .datatable td{display:block;padding:4px;border:0}
+.line-larvae.is-wrapped .datatable .empty-bottle{display:none}
+.line-larvae.is-wrapped .datatable .larva-identity{border-bottom:1px solid var(--line)}
+.line-larvae.is-wrapped .bottle-cell{background:#f8f6f1;border-radius:4px}
+.line-larvae.is-wrapped .larva-cell-label{
+ display:block;margin-bottom:2px;font-size:11px;font-weight:700;color:#665f53;text-decoration:none;
+}
+@container (min-width:550px){
+ .line-larvae.is-wrapped tbody tr{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .line-larvae.is-wrapped .larva-identity{grid-column:span 2}
 }
 .delete-record{margin-right:auto}
 
