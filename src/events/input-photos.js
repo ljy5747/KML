@@ -6,7 +6,12 @@
       ui.bImport.search=e.target.value;
       const el=document.getElementById('beetle-import-list');if(el)el.innerHTML=beetleImportRows();
     }
-    if(e.target.id==='adult-search'){ui.search=e.target.value;updateAdultsTable();}if(e.target.id==='line-search'){ui.lineSearch=e.target.value;document.getElementById('line-cards').innerHTML=db.lines.filter(x=>route().page==='archive'||mineLine(x)).filter(x=>[x.name,x.method,x.year].some(s=>String(s||'').toLowerCase().includes(ui.lineSearch.toLowerCase()))).map(lineCard).join('')||'<div class="panel section-pad">검색 결과가 없습니다.</div>';}});
+    if(e.target.id==='adult-search'){ui.search=e.target.value;updateAdultsTable();}
+    if(e.target.id==='line-search'){
+      ui.lineSearch=e.target.value;
+      document.getElementById('line-cards').innerHTML=listedLineCards(route().page!=='archive');
+    }
+  });
   const photoToJpeg=(file,dimension=256,maxLength=120000)=>new Promise((resolve,reject)=>{
     if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type))return reject(Error('JPG, PNG, WEBP 이미지만 등록할 수 있습니다.'));
     if(file.size>12*1024*1024)return reject(Error('이미지는 12MB 이하만 등록할 수 있습니다.'));

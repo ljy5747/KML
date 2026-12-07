@@ -30,7 +30,12 @@
   const notify=(message)=>{toastEl.textContent=message;toastEl.className='toast show';clearTimeout(notify.timer);notify.timer=setTimeout(()=>toastEl.className='toast',3200);};
   const uid=()=>crypto.randomUUID();
   const svg=(paths)=>`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-  const I={
+
+  const numberedTextCollator = new Intl.Collator('ko', {numeric:true,sensitivity:'base'});
+  function compareNumberedText(a,b){
+    return numberedTextCollator.compare(a??'',b??'');
+  }
+const I={
     help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3m.1 4h.01"/>',
     bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
@@ -176,6 +181,7 @@
   }
   
 function gate(){
+  lineLarvaeResize?.disconnect();
     const isWaiting=!authReady;
     app.innerHTML=`<div class="access-wrap"><section class="access-card"><div class="access-mark access-mark--official"><img src="${OFFICIAL_LOGO}" class="login-official-logo" alt="국균연구소 공식 원형 마크" /></div>
       <p class="access-kicker">국균연구소 · BREEDERS ONLY</p><h1>${isWaiting?'접속 확인 중':authUser?(allowed?'데이터 연결 실패':'승인된 계정만 접근할 수 있습니다'):'국균연구소'}</h1>
@@ -246,7 +252,7 @@ function breederLink(id,className='breeder-link',content=''){
 }
 function breederPage(id){
   const m=member(id);if(!m)return pageHead('BREEDER','브리더를 찾을 수 없습니다.','등록된 기록의 브리더를 선택해 주세요.');
-  const owned=db.adults.filter(a=>a.owner===id),bred=db.adults.filter(a=>a.breeder===id),lines=db.lines.filter(l=>l.createdBy===id),showBred=route().tab==='bred';
+  const owned=db.adults.filter(a=>a.owner===id),bred=db.adults.filter(a=>a.breeder===id),lines=db.lines.filter(l=>l.createdBy===id).sort((a,b)=>compareNumberedText(a.name,b.name)),showBred=route().tab==='bred';
   return pageHead('BREEDER RECORDS',esc(m.nickname),'브리더의 성충과 라인을 확인합니다.')+'<section class="profile-top">'+breederLink(id,'breeder-profile')+'<div class="breeder-counts"><span>보유 성충 <b>'+owned.length+'</b></span><span>등록 라인 <b>'+lines.length+'</b></span></div></section><section class="panel"><div class="panel-head"><div class="panel-title">성충 목록</div><div class="actions"><button class="btn '+(!showBred?'btn-dark':'btn-light')+' btn-sm" data-nav="breeder/'+attr(id)+'" aria-pressed="'+!showBred+'">보유 성충 '+owned.length+'</button><button class="btn '+(showBred?'btn-dark':'btn-light')+' btn-sm" data-nav="breeder/'+attr(id)+'/bred" aria-pressed="'+showBred+'">브리딩 성충 '+bred.length+'</button></div></div>'+((showBred?bred:owned).length?adultsTable(showBred?bred:owned,true):'<div class="empty">등록된 성충이 없습니다.</div>')+'</section><section class="breeder-lines"><div class="panel-head"><div class="panel-title">라인 목록 <span class="tag">'+lines.length+'</span></div></div><div class="line-cards">'+(lines.length?lines.map(lineCard).join(''):'<div class="panel section-pad">등록된 라인이 없습니다.</div>')+'</div></section>';
 }
   const adultYear=a=>String(a?.emerged||'').match(/^(\d{4})(?:-|$)/)?.[1]||String(a?.emergedYear||'—');
@@ -589,7 +595,15 @@ function adultsPage(){const years=[...new Set(db.adults.map(x=>adultYear(x)==='�
   function adultDetail(id){const a=adult(id);if(!a)return `${pageHead('NOT FOUND','개체를 찾을 수 없습니다.','삭제되거나 등록되지 않은 개체입니다.')}<button class="btn btn-light" data-nav="adults">성충 목록</button>`;const user=current();const linked=db.lines.filter(l=>l.father===id||l.mother===id);const comments=db.comments.filter(x=>x.adultId===id);const transfers=db.transfers.filter(t=>t.adultId===id);return `<button class="backlink" data-nav="${mineAdult(a)?'adults':'registry'}">${icon('back')} ${mineAdult(a)?'내 성충':'전체 성충'} 목록으로</button>${pageHead('SPECIMEN DETAIL',deathName(a.code,a.status),`${a.lineage?esc(a.lineage)+' · ':''}${a.sex==='M'?'수컷':'암컷'} · ${fmtSize(a.size)}`,(mineAdult(a)||isAdmin()?button('개체 수정','edit-adult','btn-light','edit').replace('data-action="edit-adult"','data-action="edit-adult" data-id="'+attr(a.id)+'"'):''))}
   <div class="detail-layout"><section class="panel"><div class="detail-photo"><img src="${attr(specimenPhotoUrl(a))}" alt="${attr(a.code)} 성충 이미지" loading="lazy" /></div><div class="detail-card"><div class="detail-subhead">개체 기본 정보 ${status(a.status)}</div><div class="detail-facts ${isDead(a.status)?'dead-facts':''}">${[['관리번호',a.code],['성별',a.sex==='M'?'♂ 수컷':'♀ 암컷'],['체장',fmtSize(a.size)],['혈통',a.lineage||'—'],['누대수',a.generation||'—'],['우화일',a.emerged||'—'],['연도',adultYear(a)],['입수 경로',a.source||'—'],['브리더',adultBreederName(a)],['현재 소유자',memberName(a.owner)]].map(([k,v])=>`<div class="fact"><small>${k}</small><strong>${k==='브리더'?adultBreederLink(a,'table-member'):k==='현재 소유자'?tableMember(a.owner):esc(v)}</strong></div>`).join('')}</div>${a.note?`<p class="section-caption">${esc(a.note)}</p>`:''}<div data-adult-transfer-state="${attr(a.id)}"></div><div class="helper-row">${(mineAdult(a)||isAdmin()?button('성충 보내기','transfer','btn-light','users').replace('data-action="transfer"','data-action="transfer" data-id="'+attr(a.id)+'"'):'')}</div></div></section>${specimenTools('adult',a.id,pedigree(a))}</div>
   <div class="below-detail"><section class="panel section-pad"><div class="detail-subhead">${icon('layers')} 교배 라인 / 개체 이동 이력</div><div style="margin-top:18px">${linked.length?linked.map(l=>`<div class="small-detail-card" data-nav="line/${attr(l.id)}" role="button"><span><b>${esc(l.name)}</b><br><small>${esc(l.year)}년 · ${a.sex==='M'?'부 ♂':'모 ♀'}</small></span>${icon('chevron')}</div>`).join(''):'<div class="empty-mini">연결된 교배 라인이 없습니다.</div>'}</div><div class="detail-subhead" style="margin-top:18px">이동 이력</div>${transfers.length?transfers.map(t=>`<div class="small-detail-card" style="cursor:default"><span>${breederLink(t.from)} → ${breederLink(t.to)}</span><small>${esc(t.date)}</small></div>`).join(''):'<div class="empty-mini">이동 기록이 없습니다.</div>'}</section><section class="panel section-pad"><div class="detail-subhead">${icon('message')} 개체 댓글 <span class="tag">${comments.length}</span></div><div id="comments">${comments.length?comments.map(c=>{const m=member(c.memberId);return `<div class="comment" id="comment-${attr(c.id)}">${breederLink(c.memberId,'comment-breeder',avatar(m))}<div style="min-width:0;flex:1"><div class="comment-meta"><strong>${breederLink(c.memberId,'breeder-name',esc(memberName(c.memberId)))}</strong><span>${esc(c.date)}</span>${c.memberId===db.currentUser?`<button class="icon-btn" style="margin-left:auto" data-action="delete-comment" data-id="${attr(c.id)}" aria-label="댓글 삭제">${icon('close')}</button>`:''}</div><p>${esc(c.body)}</p><div data-comment-reaction="${attr(c.id)}">${commentReactionButton(c)}</div></div></div>`}).join(''):'<div class="empty-mini">아직 댓글이 없습니다.</div>'}</div><form class="comment-compose" id="comment-form" data-adult-id="${attr(a.id)}"><textarea name="body" placeholder="개체에 대한 의견이나 사육 메모를 입력하세요." maxlength="1500" required></textarea><button type="submit" class="btn btn-dark">${icon('message')} 댓글 등록</button></form></section></div>`;}
-  function linesPage(){const mine=route().page!=='archive';const ls=db.lines.filter(x=>!mine||mineLine(x)).filter(x=>[x.name,x.generation,x.year].some(s=>String(s||'').toLowerCase().includes(ui.lineSearch.toLowerCase())));return `${pageHead('BREEDING LINES',mine?'내 라인 관리':'전체 라인 목록',mine?'내가 생성한 교배 라인을 관리합니다.':'브리더들의 교배 라인을 검색하고 조회합니다.',mine?button('라인 생성','new-line','btn-dark','plus')+button('Excel 가져오기','excel-import','btn-light','upload').replace('data-action="excel-import"','data-action="excel-import" data-kind="larvae"')+button('BeetleLog 가져오기','beetle-import','btn-light','download').replace('data-action="beetle-import"','data-action="beetle-import" data-type="lines"'):'')}<div class="data-tools"><label class="searchbox">${icon('search')}<input id="line-search" value="${attr(ui.lineSearch)}" placeholder="라인명 · 시즌 · 메모 검색" /></label></div><div class="line-cards" id="line-cards">${ls.length?ls.map(l=>lineCard(l)).join(''):'<div class="panel section-pad">등록된 라인이 없습니다.</div>'}</div>`;}
+  function listedLineCards(mine){
+  const search=ui.lineSearch.toLowerCase();
+  const lines=db.lines.filter(line=>(!mine||mineLine(line))&&
+    [line.name,line.generation,line.year,line.note,line.method].some(value=>String(value??'').toLowerCase().includes(search)));
+  lines.sort((a,b)=>compareNumberedText(a.name,b.name));
+  return lines.map(lineCard).join('')||
+    '<div class="panel section-pad">'+(search?'검색 결과가 없습니다.':'등록된 라인이 없습니다.')+'</div>';
+}
+function linesPage(){const mine=route().page!=='archive';return `${pageHead('BREEDING LINES',mine?'내 라인 관리':'전체 라인 목록',mine?'내가 생성한 교배 라인을 관리합니다.':'브리더들의 교배 라인을 검색하고 조회합니다.',mine?button('라인 생성','new-line','btn-dark','plus')+button('Excel 가져오기','excel-import','btn-light','upload').replace('data-action="excel-import"','data-action="excel-import" data-kind="larvae"')+button('BeetleLog 가져오기','beetle-import','btn-light','download').replace('data-action="beetle-import"','data-action="beetle-import" data-type="lines"'):'')}<div class="data-tools"><label class="searchbox">${icon('search')}<input id="line-search" value="${attr(ui.lineSearch)}" placeholder="라인명 · 시즌 · 메모 검색" /></label></div><div class="line-cards" id="line-cards">${listedLineCards(mine)}</div>`;}
   function lineCard(l){const f=adult(l.father),m=adult(l.mother);return `<article role="button" tabindex="0" class="line-card" data-nav="line/${attr(l.id)}"><div class="line-card-top"><span class="tag gold">${esc(l.year||'연도 미등록')}</span><span class="tag">${breederLink(l.createdBy)}</span></div><strong>${esc(l.name)}${l.isWild?' <span class="tag gold">Wild</span>':''}</strong><p>${esc(l.generation||'누대수 미입력')} · 유충 ${db.larvae.filter(v=>v.lineId===l.id).length}마리${l.note?' · '+esc(l.note):''}</p><div class="pair"><span><em>♂ ${esc(f?.code||(l.isWild?'Wild':'미등록'))}</em><br>${fmtSize(f?.size)}</span><span><em>♀ ${esc(m?.code||'미등록')}</em><br>${fmtSize(m?.size)}</span></div></article>`;}
   function linePedigreeNode(a,expected,withPhoto=false,wild=false){
     const gender=a?.sex||expected,symbol=gender==='F'?'♀':'♂',name=a?.code||(wild?'Wild':'미등록'),lineage=a?[a.lineage||'—',a.generation].filter(Boolean).join(' · '):'';
@@ -607,8 +621,35 @@ function adultsPage(){const years=[...new Set(db.adults.map(x=>adultYear(x)==='�
     }
     return `<div class="line-pedigree-scroll" role="region" tabindex="0" aria-label="종충과 부모, 조부모 계통표"><table class="line-pedigree-table" aria-label="수컷·암컷 종충의 조부모까지 계통"><colgroup><col style="width:34%"><col style="width:33%"><col style="width:33%"></colgroup><tbody>${rows.join('')}</tbody></table></div>`;
   }
-  function lineDetail(id){const l=byId(db.lines,id);if(!l)return pageHead('NOT FOUND','라인을 찾을 수 없습니다.','');const list=db.larvae.filter(v=>v.lineId===id),bottles=Array.from({length:Math.max(3,...list.map(v=>v.records.length))},(_,i)=>i);return `<div class="line-detail-toolbar"><button class="backlink" data-nav="${mineLine(l)?'lines':'archive'}">${icon('back')} ${mineLine(l)?'내 라인':'전체 라인'} 목록으로</button>${mineLine(l)||isAdmin()?`<button class="btn btn-light" data-action="edit-line" data-id="${attr(l.id)}">${icon('edit')} 라인 수정</button>`:''}</div><div class="line-detail-title"><h1>${esc(l.name)}</h1></div><section class="panel line-pair-panel"><div class="line-detail-head"><div><span class="eyebrow">BREEDING PAIR</span>${l.note?`<p>${esc(l.note)}</p>`:''}</div><div class="line-pair-meta"><span class="tag gold">${l.isWild?'Wild · ':''}${esc(l.year||'연도 미등록')} · ${esc(l.generation||'누대수 미입력')}</span><span class="tag">유충 ${list.length}마리</span></div></div><div class="section-pad line-pair-body">${linePairPedigree(l)}</div></section><section class="panel" style="margin-top:19px"><div class="panel-head"><div><div class="panel-title">라인 유충 리스트</div></div></div><div class="datatable-wrap"><table class="datatable"><thead><tr><th>번호</th><th>성별</th><th>상태</th>${bottles.map(i=>`<th>${i+1}병</th>`).join('')}<th>우화일</th><th>체장</th>${canEditLarvaLine(l)?'<th>수정</th>':''}</tr></thead><tbody>${list.length?list.map(v=>`<tr class="${isDead(v.sourceData?.status)?'dead-record':''}"><td><button type="button" class="plain-link id-link" data-nav="larva/${attr(v.id)}">${esc(v.number)}</button></td><td>${sex(v.sex)}</td><td class="state-cell">${status(v.sourceData?.status||'—',true)}</td>${bottles.map(i=>`<td class="bottle-cell">${v.records[i]?`<span>${esc(v.records[i][0]||'—')}</span><br><span>${esc(v.records[i][1]||'—')}</span><br><span>${v.records[i][2]!==''&&v.records[i][2]!=null?esc(v.records[i][2])+' cc':'—'}</span><br><span>${v.records[i][3]!==''&&v.records[i][3]!=null?esc(v.records[i][3])+' g':'—'}</span>`:'—'}</td>`).join('')}<td>${esc(v.emerged||'—')}</td><td>${fmtSize(v.size)}</td>${canEditLarvaLine(l)?`<td><button class="btn btn-light btn-sm" data-action="edit-larva" data-id="${attr(v.id)}">${icon('edit')} 기록 수정</button></td>`:''}</tr>`).join(''):'<tr><td colspan="${bottles.length+5+(canEditLarvaLine(l)?1:0)}" class="empty-table">등록된 유충이 없습니다.</td></tr>'}</tbody></table></div></section>`;}
-  function larvaPedigree(v,line){
+  function lineDetail(id){const l=byId(db.lines,id);if(!l)return pageHead('NOT FOUND','라인을 찾을 수 없습니다.','');const list=db.larvae.filter(v=>v.lineId===id).sort((a,b)=>compareNumberedText(a.number,b.number));const bottles=Array.from({length:Math.max(3,...list.map(v=>v.records.length))},(_,i)=>i);return `<div class="line-detail-toolbar"><button class="backlink" data-nav="${mineLine(l)?'lines':'archive'}">${icon('back')} ${mineLine(l)?'내 라인':'전체 라인'} 목록으로</button>${mineLine(l)||isAdmin()?`<button class="btn btn-light" data-action="edit-line" data-id="${attr(l.id)}">${icon('edit')} 라인 수정</button>`:''}</div><div class="line-detail-title"><h1>${esc(l.name)}</h1></div><section class="panel line-pair-panel"><div class="line-detail-head"><div><span class="eyebrow">BREEDING PAIR</span>${l.note?`<p>${esc(l.note)}</p>`:''}</div><div class="line-pair-meta"><span class="tag gold">${l.isWild?'Wild · ':''}${esc(l.year||'연도 미등록')} · ${esc(l.generation||'누대수 미입력')}</span><span class="tag">유충 ${list.length}마리</span></div></div><div class="section-pad line-pair-body">${linePairPedigree(l)}</div></section><section class="panel line-larvae" id="line-larvae"><div class="panel-head"><div class="panel-title" id="line-larvae-title">라인 유충 리스트</div></div><div class="line-larvae-scrollbar" hidden><input type="range" min="0" max="0" step="any" value="0" aria-label="유충 표 가로 이동" aria-controls="line-larvae-table"></div><div class="datatable-wrap" id="line-larvae-table" role="region" aria-labelledby="line-larvae-title"><table class="datatable"><thead><tr><th scope="col" class="larva-number">번호</th><th>성별</th><th>상태</th>${bottles.map(i=>`<th>${i+1}병</th>`).join('')}<th>우화일</th><th>체장</th>${canEditLarvaLine(l)?'<th>수정</th>':''}</tr></thead><tbody>${list.length?list.map(v=>`<tr class="${isDead(v.sourceData?.status)?'dead-record':''}"><td class="larva-number"><button type="button" class="plain-link id-link" data-nav="larva/${attr(v.id)}">${esc(v.number)}</button></td><td>${sex(v.sex)}</td><td class="state-cell">${status(v.sourceData?.status||'—',true)}</td>${bottles.map(i=>`<td class="bottle-cell">${v.records[i]?`<span>${esc(v.records[i][0]||'—')}</span><br><span>${esc(v.records[i][1]||'—')}</span><br><span>${v.records[i][2]!==''&&v.records[i][2]!=null?esc(v.records[i][2])+' cc':'—'}</span><br><span>${v.records[i][3]!==''&&v.records[i][3]!=null?esc(v.records[i][3])+' g':'—'}</span>`:'—'}</td>`).join('')}<td>${esc(v.emerged||'—')}</td><td>${fmtSize(v.size)}</td>${canEditLarvaLine(l)?`<td><button class="btn btn-light btn-sm" data-action="edit-larva" data-id="${attr(v.id)}">${icon('edit')} 기록 수정</button></td>`:''}</tr>`).join(''):'<tr><td colspan="${bottles.length+5+(canEditLarvaLine(l)?1:0)}" class="empty-table">등록된 유충이 없습니다.</td></tr>'}</tbody></table></div></section>`;}
+  let lineLarvaeResize;
+  function mountLineLarvaeScroll(){
+    lineLarvaeResize?.disconnect();
+    const panel=document.getElementById('line-larvae');
+    if(!panel)return;
+    const viewport=panel.querySelector('.datatable-wrap');
+    const scrollbar=panel.querySelector('.line-larvae-scrollbar');
+    const slider=scrollbar.querySelector('input');
+    const topbar=document.querySelector('.topbar');
+
+    function syncSlider(){slider.value=viewport.scrollLeft;}
+    function measure(){
+      const width=Math.max(0,viewport.scrollWidth-viewport.clientWidth);
+      scrollbar.hidden=width===0;
+      slider.max=width;
+      panel.style.setProperty('--line-larvae-sticky-top',(topbar?.offsetHeight||0)+'px');
+      syncSlider();
+    }
+
+    slider.addEventListener('input',()=>{viewport.scrollLeft=slider.valueAsNumber;});
+    viewport.addEventListener('scroll',syncSlider,{passive:true});
+    lineLarvaeResize=new ResizeObserver(measure);
+    lineLarvaeResize.observe(viewport);
+    lineLarvaeResize.observe(viewport.querySelector('table'));
+    if(topbar)lineLarvaeResize.observe(topbar);
+    measure();
+  }
+function larvaPedigree(v,line){
   const records=larvaBottleRecords(v).filter(r=>!labelIsPudding(r));
   const last=records.slice().sort((a,b)=>labelText(a.date).localeCompare(labelText(b.date))).reverse().find(r=>labelText(r.weight)!=='');
   const symbol=v.sex==='M'?'♂':v.sex==='F'?'♀':'—',sexClass=v.sex==='M'?'m':v.sex==='F'?'f':'';
@@ -913,7 +954,7 @@ let modalScrollY=null;
       document.documentElement.classList.remove('kml-modal-open');
     }
   }
-  function render(){if(!allowed){gate();return;}const r=route();if(r.page==='members'&&!isAdmin()){go('dashboard');return;}if(!['adult','larva'].includes(r.page))leaveSpecimenDetail();app.innerHTML=shell(r.page);document.getElementById('page-content').innerHTML= r.page==='help'?helpPage():r.page==='notifications'?notificationsPage():r.page==='dashboard'?dashboard():r.page==='mypage'?myPage():r.page==='adults'||r.page==='registry'?adultsPage():r.page==='breeder'?breederPage(r.id):r.page==='adult'?adultDetail(r.id):r.page==='larva'?larvaDetail(r.id):r.page==='lines'||r.page==='archive'?linesPage():r.page==='line'?lineDetail(r.id):r.page==='members'&&isAdmin()?membersPage():r.page==='profile'?profilePage():r.page==='data'?dataPage():dashboard();renderModal();mountSpecimenTools();mountSocial();document.title=`KML | ${({help:'도움말',notifications:'알림',breeder:'브리더 기록',dashboard:'국균연구소 DB',adults:'성충 관리',adult:'개체 상세',larva:'유충 상세',lines:'라인 관리',line:'라인 상세',members:'브리더 목록',mypage:'마이페이지',registry:'전체 성충',archive:'전체 라인',profile:'내 프로필',data:'데이터 관리'})[r.page]||'국균연구소'}`;}
+  function render(){if(!allowed){gate();return;}const r=route();if(r.page==='members'&&!isAdmin()){go('dashboard');return;}if(!['adult','larva'].includes(r.page))leaveSpecimenDetail();app.innerHTML=shell(r.page);document.getElementById('page-content').innerHTML= r.page==='help'?helpPage():r.page==='notifications'?notificationsPage():r.page==='dashboard'?dashboard():r.page==='mypage'?myPage():r.page==='adults'||r.page==='registry'?adultsPage():r.page==='breeder'?breederPage(r.id):r.page==='adult'?adultDetail(r.id):r.page==='larva'?larvaDetail(r.id):r.page==='lines'||r.page==='archive'?linesPage():r.page==='line'?lineDetail(r.id):r.page==='members'&&isAdmin()?membersPage():r.page==='profile'?profilePage():r.page==='data'?dataPage():dashboard();renderModal();mountLineLarvaeScroll();mountSpecimenTools();mountSocial();document.title=`KML | ${({help:'도움말',notifications:'알림',breeder:'브리더 기록',dashboard:'국균연구소 DB',adults:'성충 관리',adult:'개체 상세',larva:'유충 상세',lines:'라인 관리',line:'라인 상세',members:'브리더 목록',mypage:'마이페이지',registry:'전체 성충',archive:'전체 라인',profile:'내 프로필',data:'데이터 관리'})[r.page]||'국균연구소'}`;}
   function openModal(kind,id=''){ui.modal={kind,id};ui.adultPhotoPreview=null;ui.adultPhotoReset=false;renderModal();}
   function closeModal(){if(ui.modal?.kind==='excel-import'&&closeExcelImport())return;ui.modal=null;ui.adultPhotoPreview=null;ui.adultPhotoReset=false;renderModal();}
   const lineExcelDownloads=new Set();
@@ -922,7 +963,7 @@ function lineExcelData(line,list){
  if(count>60)throw Error('Excel 양식은 최대 60병까지 지원합니다.');
  if(list.length>500)throw Error('한 번에 내보낼 수 있는 유충은 최대 500개체입니다.');
  const headers=['라인명*','관리번호*','성별','두폭(mm)','상태',...Array.from({length:count},(_,i)=>[`${i+1}병 날짜`,`${i+1}병 먹이원`,`${i+1}병 용량(cc)`,`${i+1}병 무게(g)`]).flat(),'용화일','용화 무게(g)','우화일','체장(mm)','메모'];
- const sorted=list.slice().sort((a,b)=>String(a.number??'').localeCompare(String(b.number??''),'ko',{numeric:true,sensitivity:'base'}));
+ const sorted=list.slice().sort((a,b)=>compareNumberedText(a.number,b.number));
  const rows=sorted.map(v=>{const records=larvaBottleRecords(v),source=v.sourceData||{},p=source.pupation||{};return[line.name,String(v.number??''),v.sex==='M'?'수컷':v.sex==='F'?'암컷':'미구분',larvaHeadWidth(v),source.status||'유충',...Array.from({length:count},(_,i)=>{const b=records[i]||{};return[b.date??'',b.feedBrand||b.feedType||'',b.bottleSize??'',b.weight??''];}).flat(),p.pupaDate??'',p.pupaWeight??'',v.emerged||source.eclosion?.date||'',v.size??'',source.memo??''];});
  return {headers,rows};
 }
@@ -1309,7 +1350,7 @@ async function saveExcelImport(){
   const {data,error}=await supa.rpc('kml_import_excel',{p_items:state.plan.items});if(error)throw error;stored=true;
   if(state.user!==db.currentUser)return;
   let refreshed=true;try{await loadRemote();}catch(error){refreshed=false;}
-  state.saving=false;const parent=state.parent;closeModal();if(!parent)render();else{const content=document.getElementById('page-content'),r=route();if(content&&r.page==='line')content.innerHTML=lineDetail(r.id);else if(content&&['lines','archive'].includes(r.page))content.innerHTML=linesPage();}
+  state.saving=false;const parent=state.parent;closeModal();if(!parent)render();else{const content=document.getElementById('page-content'),r=route();if(content&&r.page==='line'){content.innerHTML=lineDetail(r.id);mountLineLarvaeScroll();}else if(content&&['lines','archive'].includes(r.page))content.innerHTML=linesPage();}
   notify('Excel 저장 완료 · 신규 '+Number(data?.inserted||0)+'개체 · 수정 '+Number(data?.updated||0)+'개체'+(refreshed?'':' · 목록 새로고침이 필요합니다.'));
  }catch(error){if(ui.excelImport===state){state.error=(stored?'저장은 완료되었습니다. 목록을 새로고침해 주세요.':'저장하지 않았습니다: '+(error.message||String(error)));state.saving=false;renderModal();}}
 }
@@ -1430,7 +1471,12 @@ document.addEventListener('click',async event=>{
       ui.bImport.search=e.target.value;
       const el=document.getElementById('beetle-import-list');if(el)el.innerHTML=beetleImportRows();
     }
-    if(e.target.id==='adult-search'){ui.search=e.target.value;updateAdultsTable();}if(e.target.id==='line-search'){ui.lineSearch=e.target.value;document.getElementById('line-cards').innerHTML=db.lines.filter(x=>route().page==='archive'||mineLine(x)).filter(x=>[x.name,x.method,x.year].some(s=>String(s||'').toLowerCase().includes(ui.lineSearch.toLowerCase()))).map(lineCard).join('')||'<div class="panel section-pad">검색 결과가 없습니다.</div>';}});
+    if(e.target.id==='adult-search'){ui.search=e.target.value;updateAdultsTable();}
+    if(e.target.id==='line-search'){
+      ui.lineSearch=e.target.value;
+      document.getElementById('line-cards').innerHTML=listedLineCards(route().page!=='archive');
+    }
+  });
   const photoToJpeg=(file,dimension=256,maxLength=120000)=>new Promise((resolve,reject)=>{
     if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type))return reject(Error('JPG, PNG, WEBP 이미지만 등록할 수 있습니다.'));
     if(file.size>12*1024*1024)return reject(Error('이미지는 12MB 이하만 등록할 수 있습니다.'));

@@ -27,4 +27,8 @@ const PROJECT_URL = 'https://qybgsztoegkzqsdipili.supabase.co';
   const notify=(message)=>{toastEl.textContent=message;toastEl.className='toast show';clearTimeout(notify.timer);notify.timer=setTimeout(()=>toastEl.className='toast',3200);};
   const uid=()=>crypto.randomUUID();
   const svg=(paths)=>`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-  
+
+  const numberedTextCollator = new Intl.Collator('ko', {numeric:true,sensitivity:'base'});
+  function compareNumberedText(a,b){
+    return numberedTextCollator.compare(a??'',b??'');
+  }

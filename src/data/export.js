@@ -4,7 +4,7 @@ function lineExcelData(line,list){
  if(count>60)throw Error('Excel 양식은 최대 60병까지 지원합니다.');
  if(list.length>500)throw Error('한 번에 내보낼 수 있는 유충은 최대 500개체입니다.');
  const headers=['라인명*','관리번호*','성별','두폭(mm)','상태',...Array.from({length:count},(_,i)=>[`${i+1}병 날짜`,`${i+1}병 먹이원`,`${i+1}병 용량(cc)`,`${i+1}병 무게(g)`]).flat(),'용화일','용화 무게(g)','우화일','체장(mm)','메모'];
- const sorted=list.slice().sort((a,b)=>String(a.number??'').localeCompare(String(b.number??''),'ko',{numeric:true,sensitivity:'base'}));
+ const sorted=list.slice().sort((a,b)=>compareNumberedText(a.number,b.number));
  const rows=sorted.map(v=>{const records=larvaBottleRecords(v),source=v.sourceData||{},p=source.pupation||{};return[line.name,String(v.number??''),v.sex==='M'?'수컷':v.sex==='F'?'암컷':'미구분',larvaHeadWidth(v),source.status||'유충',...Array.from({length:count},(_,i)=>{const b=records[i]||{};return[b.date??'',b.feedBrand||b.feedType||'',b.bottleSize??'',b.weight??''];}).flat(),p.pupaDate??'',p.pupaWeight??'',v.emerged||source.eclosion?.date||'',v.size??'',source.memo??''];});
  return {headers,rows};
 }

@@ -153,7 +153,7 @@ async function saveExcelImport(){
   const {data,error}=await supa.rpc('kml_import_excel',{p_items:state.plan.items});if(error)throw error;stored=true;
   if(state.user!==db.currentUser)return;
   let refreshed=true;try{await loadRemote();}catch(error){refreshed=false;}
-  state.saving=false;const parent=state.parent;closeModal();if(!parent)render();else{const content=document.getElementById('page-content'),r=route();if(content&&r.page==='line')content.innerHTML=lineDetail(r.id);else if(content&&['lines','archive'].includes(r.page))content.innerHTML=linesPage();}
+  state.saving=false;const parent=state.parent;closeModal();if(!parent)render();else{const content=document.getElementById('page-content'),r=route();if(content&&r.page==='line'){content.innerHTML=lineDetail(r.id);mountLineLarvaeScroll();}else if(content&&['lines','archive'].includes(r.page))content.innerHTML=linesPage();}
   notify('Excel 저장 완료 · 신규 '+Number(data?.inserted||0)+'개체 · 수정 '+Number(data?.updated||0)+'개체'+(refreshed?'':' · 목록 새로고침이 필요합니다.'));
  }catch(error){if(ui.excelImport===state){state.error=(stored?'저장은 완료되었습니다. 목록을 새로고침해 주세요.':'저장하지 않았습니다: '+(error.message||String(error)));state.saving=false;renderModal();}}
 }

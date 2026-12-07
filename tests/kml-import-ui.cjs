@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
-const code=fs.readFileSync(__dirname+'/../app.js','utf8').replace('  boot();','  globalThis.test={lineageLabel,sex,importEligibility,beetleImportRows,beetleImportModal,adultRows,adultsTable,adultDetail,lineCard,lineDetail,ui,setDb:x=>db=x};');
+const code=fs.readFileSync(__dirname+'/../app.js','utf8').replace('  boot();','  globalThis.test={lineageLabel,sex,importEligibility,beetleImportRows,beetleImportModal,adultRows,adultsTable,adultDetail,lineCard,lineDetail,linesPage,listedLineCards,ui,setDb:x=>db=x};');
 let csvBlob;
 const element={style:{setProperty(){},removeProperty(){}},addEventListener(){},click(){},remove(){}};
 const sandbox={window:{addEventListener(){}},document:{getElementById:()=>element,addEventListener(){},createElement:()=>({...element}),body:{append(){}}},setInterval(){},setTimeout(){},clearTimeout(){},location:{hash:'#/lines'},URL:{createObjectURL:blob=>(csvBlob=blob,'blob:test'),revokeObjectURL(){}},Blob};
@@ -20,4 +20,18 @@ assert.equal(t.importEligibility(t.ui.bImport.lines[0],'lines'),'');
 const selection=t.beetleImportRows();assert.ok(selection.includes('유충 1마리')&&selection.includes('누락 유충 추가 가능')&&!selection.includes('왕사슴벌레')&&!selection.includes('disabled'));
 for(const html of [t.adultRows([adult]),t.adultsTable([adult],true),t.adultDetail(adult.id),t.lineCard(line),t.lineDetail(line.id)]) assert.ok(!html.includes('왕사슴벌레'),html.slice(0,100));
 const detail=t.lineDetail(line.id);assert.ok(detail.includes('4병')&&detail.includes('d4')&&detail.includes('사망')&&detail.includes('0 g'));
+const lineList=['라인 10','라인 2','라인 24'].map((name,i)=>({...line,name,id:'line-'+i}));
+const numbers=['24','A10','5','28','A2','10'].map((number,i)=>({
+  id:'specimen-'+i,lineId:lineList[0].id,number,records:[]
+}));
+t.setDb({currentUser:owner,members:[],adults:[adult],lines:lineList,larvae:numbers});
+const lineOrder=html=>Array.from(html.matchAll(/data-nav="line\/([^"]+)"/g),match=>match[1]);
+assert.deepEqual(lineOrder(t.linesPage()),['line-1','line-0','line-2']);
+t.ui.lineSearch='라인';
+assert.deepEqual(lineOrder(t.listedLineCards(true)),['line-1','line-0','line-2']);
+const larvaOrder=Array.from(t.lineDetail(lineList[0].id).matchAll(/data-nav="larva\/([^"]+)"/g),match=>match[1]);
+assert.deepEqual(larvaOrder,['specimen-2','specimen-5','specimen-0','specimen-3','specimen-4','specimen-1']);
+assert.equal(lineList[0].name,'라인 10');
+assert.equal(numbers[0].number,'24');
+console.log('PASS: natural line and larva number order after rendering and filtering.');
 console.log('PASS: Wild/WD/WF1 labels, hidden species, unknown sex, existing line reselection, larva count, four-bottle table, zero weight and status.');
