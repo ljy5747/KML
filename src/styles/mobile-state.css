@@ -18,6 +18,7 @@
 .line-larvae .datatable .gender{font-size:13px}
 .line-larvae .id-link{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .line-larvae .control-cell button{padding:0 6px}
+.line-larvae .larva-note div{white-space:pre-wrap}
 .larva-cell-label{display:none}
 .line-larvae.is-wrapped colgroup{display:none}
 .line-larvae.is-wrapped thead{

@@ -38,19 +38,23 @@ function linesPage(){const mine=route().page!=='archive';return `${pageHead('BRE
   }
 
   function lineLarvaeTable(list,bottles,editable){
-    const columns=[['번호',42],['성별',36],['상태',57],...bottles.map(i=>[`${i+1}병`,78]),['우화일',72],['체장',48]];
+    const columns=[['번호',42],['성별',36],['두폭',51],...bottles.map(i=>[`${i+1}병`,78]),['우화일',72],['비고',56]];
     if(editable)columns.push(['수정',60]);
     const minWidth=columns.reduce((width,[,size])=>width+size,0);
-    const rows=list.map(v=>`
+    const rows=list.map(v=>{
+      const size=fmtSize(v.size);
+      const eclosion=esc(v.emerged||'—')+(size==='—'?'':'<br>'+size);
+      return `
       <tr role="row" class="${isDead(v.sourceData?.status)?'dead-record':''}">
         ${larvaTableCell('번호',`<button type="button" class="plain-link id-link" data-nav="larva/${attr(v.id)}">${esc(v.number)}</button>`,'larva-identity')}
         ${larvaTableCell('성별',sex(v.sex),'larva-identity')}
-        ${larvaTableCell('상태',status(v.sourceData?.status||'—',true),'larva-identity state-cell')}
+        ${larvaTableCell('두폭',fmtSize(larvaHeadWidth(v)),'larva-identity')}
         ${bottles.map(i=>larvaBottleCell(v.records[i],i)).join('')}
-        ${larvaTableCell('우화일',esc(v.emerged||'—'))}
-        ${larvaTableCell('체장',fmtSize(v.size))}
+        ${larvaTableCell('우화일',eclosion)}
+        ${larvaTableCell('비고',esc(v.sourceData?.memo||'—'),'larva-note')}
         ${editable?larvaTableCell('수정',`<button type="button" class="btn btn-light btn-sm" data-action="edit-larva" data-id="${attr(v.id)}" aria-label="기록 수정">수정</button>`,'control-cell'):''}
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
     return `<section class="panel line-larvae" id="line-larvae" data-table-width="${minWidth}">
       <div class="panel-head"><div class="panel-title" id="line-larvae-title">라인 유충 리스트</div></div>
       ${rows?`<table class="datatable" role="table" aria-labelledby="line-larvae-title">

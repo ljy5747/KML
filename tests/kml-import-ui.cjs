@@ -14,12 +14,17 @@ assert.equal(t.lineageLabel('왕사슴벌레','왕사슴벌레'),'미상');
 assert.ok(t.sex('U').includes('—')&&!t.sex('U').includes('♀'));
 const owner='self',line={id:'kml-line',name:'TEST',father:'father',mother:'mother',species:'왕사슴벌레',createdBy:owner,beetlelogOwner:owner,beetlelogId:'source-line'};
 const adult={id:'father',code:'F',lineage:'Wild',species:'왕사슴벌레(와일드)',sex:'M',owner,breeder:owner};
-t.setDb({currentUser:owner,members:[],adults:[adult],lines:[line],larvae:[{id:'larva',lineId:line.id,number:'01',sex:'U',records:[['d1','f1','800','0'],['d2','f2','800','2'],['d3','f3','1400','3'],['d4','f4','1400','4']],sourceData:{status:'사망'},emerged:'',size:''}],comments:[],transfers:[]});
+t.setDb({currentUser:owner,members:[],adults:[adult],lines:[line],larvae:[{id:'larva',lineId:line.id,number:'01',sex:'U',records:[['d1','f1','800','0'],['d2','f2','800','2'],['d3','f3','1400','3'],['d4','f4','1400','4']],sourceData:{status:'사망',bottleRecords:[{headWidth:'12.3'}],memo:'관찰 <기록>\n재확인'},emerged:'2026-12-07',size:'81.2'}],comments:[],transfers:[]});
 t.ui.bImport={tab:'lines',adults:[],lines:[{id:'source-line',code:'TEST',species:'왕사슴벌레'}],individuals:[{id:'l1',lineId:'source-line'}],selectedAdults:new Set(),selectedLines:new Set(),search:'',loading:false};
 assert.equal(t.importEligibility(t.ui.bImport.lines[0],'lines'),'');
 const selection=t.beetleImportRows();assert.ok(selection.includes('유충 1마리')&&selection.includes('누락 유충 추가 가능')&&!selection.includes('왕사슴벌레')&&!selection.includes('disabled'));
 for(const html of [t.adultRows([adult]),t.adultsTable([adult],true),t.adultDetail(adult.id),t.lineCard(line),t.lineDetail(line.id)]) assert.ok(!html.includes('왕사슴벌레'),html.slice(0,100));
-const detail=t.lineDetail(line.id);assert.ok(detail.includes('4병')&&detail.includes('d4')&&detail.includes('사망')&&detail.includes('0 g'));
+const detail=t.lineDetail(line.id);assert.ok(detail.includes('4병')&&detail.includes('d4')&&detail.includes('dead-record')&&detail.includes('0 g'));
+assert.deepEqual([...detail.matchAll(/scope="col">([^<]+)/g)].map(match=>match[1]),
+  ['번호','성별','두폭','1병','2병','3병','4병','우화일','비고','수정']);
+assert.match(detail,/<div>12\.3 mm<\/div>/);
+assert.match(detail,/<div>2026-12-07<br>81\.2 mm<\/div>/);
+assert.ok(detail.includes('관찰 &lt;기록&gt;\n재확인'));
 const lineList=['라인 10','라인 2','라인 24'].map((name,i)=>({...line,name,id:'line-'+i}));
 const numbers=['24','A10','5','28','A2','10'].map((number,i)=>({
   id:'specimen-'+i,lineId:lineList[0].id,number,records:[]
